@@ -2,8 +2,11 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>國軍175公尺實距離人形靶射擊模擬器 (鑑測輔助教學)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#020617">
+  <link rel="apple-touch-icon" sizes="180x180" href="icon.png">
+  <link rel="icon" type="image/png" href="icon.png">
+  <title>國軍步槍實距離人形靶射擊模擬器 (175M / 300M)</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap');
@@ -11,6 +14,8 @@
       font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
       user-select: none;
       -webkit-user-select: none;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
     }
     .crosshair-cursor {
       cursor: crosshair;
@@ -35,13 +40,13 @@
   <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-40 px-4 py-3">
     <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-white shadow-lg shadow-emerald-900/40">
+        <div id="distanceLogo" class="w-9 h-9 rounded-lg bg-emerald-600 flex items-center justify-center font-bold text-white shadow-lg shadow-emerald-900/40">
           175
         </div>
         <div>
           <h1 class="text-lg font-bold tracking-wide text-white flex items-center gap-2">
-            國軍175公尺實距離人形靶模擬器
-            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 font-normal">T91 / T65K2 射擊鑑測</span>
+            國軍<span id="titleDistance">175</span>公尺實距離人形靶模擬器
+            <span class="text-xs px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800 font-normal">T91 / T65K2 步槍射擊</span>
           </h1>
           <p class="text-xs text-slate-400">覘孔、準星、人型靶三點一線實境模擬與倒靶回饋</p>
         </div>
@@ -54,7 +59,7 @@
             自由練習
           </button>
           <button id="modeQualBtn" class="px-3 py-1.5 rounded-md font-medium text-slate-300 hover:text-white transition-colors">
-            6發鑑測模式
+            6發挑戰模式
           </button>
         </div>
 
@@ -88,7 +93,7 @@
           <div class="flex items-center gap-3">
             <div class="bg-slate-900/80 backdrop-blur border border-slate-700 px-2.5 py-1 rounded flex items-center gap-2">
               <span class="text-slate-400">距離:</span>
-              <span class="font-bold text-amber-400">175 公尺</span>
+              <span id="hudDistance" class="font-bold text-amber-400">175 公尺</span>
             </div>
             <div class="bg-slate-900/80 backdrop-blur border border-slate-700 px-2.5 py-1 rounded flex items-center gap-2">
               <span class="text-slate-400">靶況:</span>
@@ -103,7 +108,7 @@
           <!-- Ammo / Score counter -->
           <div class="flex items-center gap-2">
             <div id="qualAmmoBox" class="hidden bg-slate-900/80 backdrop-blur border border-slate-700 px-2.5 py-1 rounded items-center gap-1.5">
-              <span class="text-slate-400">鑑測彈數:</span>
+              <span class="text-slate-400">剩餘彈數:</span>
               <span id="qualAmmoCount" class="font-bold text-yellow-400">6 / 6</span>
             </div>
             <div class="bg-slate-900/80 backdrop-blur border border-slate-700 px-2.5 py-1 rounded flex items-center gap-1.5">
@@ -121,7 +126,7 @@
 
         <!-- Canvas Element -->
         <div class="relative w-full aspect-[16/10] sm:aspect-[16/9] min-h-[360px] max-h-[580px] bg-slate-950 flex items-center justify-center overflow-hidden">
-          <canvas id="rangeCanvas" class="w-full h-full block crosshair-cursor"></canvas>
+          <canvas id="rangeCanvas" class="w-full h-full block crosshair-cursor touch-none"></canvas>
           
           <!-- Hit / Knockdown Banner Notification -->
           <div id="hitNotification" class="absolute top-16 left-1/2 -translate-x-1/2 opacity-0 pointer-events-none transition-all duration-300 transform -translate-y-2 z-30">
@@ -171,6 +176,19 @@
 
         <!-- Range Bottom Control Strip -->
         <div class="bg-slate-900 px-4 py-2.5 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <!-- Distance Switcher -->
+          <div class="flex items-center gap-2">
+            <span class="text-slate-400 font-medium">距離:</span>
+            <div class="bg-slate-800 p-0.5 rounded border border-slate-700 flex">
+              <button id="dist175Btn" class="px-2.5 py-1 rounded bg-amber-600 text-white font-bold transition-colors">
+                175m
+              </button>
+              <button id="dist300Btn" class="px-2.5 py-1 rounded text-slate-400 hover:text-white font-medium transition-colors">
+                300m
+              </button>
+            </div>
+          </div>
+
           <!-- View / Zoom Settings -->
           <div class="flex items-center gap-2">
             <span class="text-slate-400 font-medium">視野倍率:</span>
@@ -219,7 +237,7 @@
           <span class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-200 font-mono">空白鍵 / Enter</kbd> 開槍擊發</span>
           <span class="flex items-center gap-1.5"><kbd class="px-1.5 py-0.5 bg-slate-800 border border-slate-700 rounded text-slate-200 font-mono">R</kbd> 立靶</span>
         </div>
-        <div class="text-emerald-400 font-medium">
+        <div id="rangeTip" class="text-emerald-400 font-medium">
           💡 貼心提示：真實175公尺人型靶極小，準星尖比靶身寬，瞄準要領是關鍵！
         </div>
       </div>
@@ -296,7 +314,7 @@
             <span>⚙️</span>
             <span>槍枝歸零與彈道設定</span>
           </span>
-          <span class="text-[11px] font-normal text-slate-400">鑑測常見配置</span>
+          <span class="text-[11px] font-normal text-slate-400">常見配置</span>
         </h2>
 
         <div class="space-y-2 text-xs">
@@ -305,7 +323,7 @@
             <input type="radio" name="zeroPreset" value="175" checked class="mt-0.5 text-emerald-600 focus:ring-0">
             <div>
               <div class="font-bold text-slate-200">標準175公尺精準歸零 (推薦)</div>
-              <div class="text-slate-400 text-[11px]">彈著點即為準星尖所指之處。建議瞄準「人型靶胸腹正中央（肚臍）」，容錯面積最大。</div>
+              <div class="text-slate-400 text-[11px]">175公尺彈著即準星尖所指，建議瞄「胸腹正中央（肚臍）」。切到300公尺時彈著約偏低30公分，須瞄靶頂上方補償。</div>
             </div>
           </label>
 
@@ -313,8 +331,8 @@
           <label class="flex items-start gap-2.5 p-2 rounded-lg bg-slate-950/60 border border-slate-800 hover:border-slate-700 cursor-pointer">
             <input type="radio" name="zeroPreset" value="300" class="mt-0.5 text-emerald-600 focus:ring-0">
             <div>
-              <div class="font-bold text-slate-200">300公尺戰鬥歸零 (175M彈道偏高)</div>
-              <div class="text-slate-400 text-[11px]">彈道在175公尺時最高，彈著約偏高 15~18 公分。若瞄頭部會剃頭脫靶，必須瞄「靶底切齊線」或「下腹部」。</div>
+              <div class="font-bold text-slate-200">300公尺戰鬥歸零</div>
+              <div class="text-slate-400 text-[11px]">300公尺瞄哪打哪；但在175公尺彈道最高、彈著偏高約15~18公分，瞄頭部會剃頭脫靶，須瞄「靶底切齊線」或「下腹部」。</div>
             </div>
           </label>
 
@@ -323,7 +341,7 @@
             <input type="radio" name="zeroPreset" value="wind" class="mt-0.5 text-emerald-600 focus:ring-0">
             <div>
               <div class="font-bold text-slate-200">靶場側風偏修正練習 (3級右側風)</div>
-              <div class="text-slate-400 text-[11px]">風將子彈吹向右側約 12 公分，準星尖需略微往左預放修正（瞄靶左邊緣）。</div>
+              <div class="text-slate-400 text-[11px]">側風把彈著吹向右側：175公尺約12公分、300公尺約35公分。準星尖需往左預放修正，300公尺要預放約七成靶身寬。</div>
             </div>
           </label>
         </div>
@@ -344,10 +362,11 @@
       <div class="bg-gradient-to-br from-slate-900 to-emerald-950/30 border border-emerald-900/40 rounded-xl p-4 shadow-xl text-xs space-y-2">
         <div class="font-bold text-emerald-400 flex items-center gap-1.5">
           <span>📋</span>
-          <span>175M 鑑測合格標準與射擊口訣</span>
+          <span>射擊參考標準與口訣</span>
         </div>
         <ul class="space-y-1.5 text-slate-300 text-[11px] list-disc list-inside">
-          <li><strong class="text-white">鑑測及格標準：</strong>鑑測6發，<span class="text-emerald-400 font-bold">中靶4發以上及格</span>；滿分6發神射手。</li>
+          <li><strong class="text-white">參考標準：</strong>6發<span class="text-emerald-400 font-bold">中靶4發以上</span>；滿分6發神射手。</li>
+          <li><strong class="text-white">300公尺：</strong>靶身視角只剩175公尺的約58%，準星柱約為靶寬2.2倍，風偏與彈道下墜都更明顯。</li>
           <li><strong class="text-white">三點一線口訣：</strong>「覘孔、準星、目標」成一直線；準星尖位於覘孔正中央，兩側護圈透光等寬。</li>
           <li><strong class="text-white">平平切切：</strong>準星尖頂部切齊覘孔圓心水平線。</li>
           <li><strong class="text-white">不知不覺中擊發：</strong>自然呼氣後閉氣，食指第一節持續平順向後引壓板機，切忌緊張「猛扣」。</li>
@@ -365,7 +384,7 @@
         🎉
       </div>
       <div>
-        <h3 id="qualResultTitle" class="text-xl font-black text-white">鑑測完成！</h3>
+        <h3 id="qualResultTitle" class="text-xl font-black text-white">射擊完成！</h3>
         <p id="qualResultSubtitle" class="text-sm text-slate-400 mt-1">175公尺臥姿實距離射擊成績</p>
       </div>
 
@@ -381,13 +400,13 @@
         </div>
         <div class="w-px bg-slate-800"></div>
         <div class="flex flex-col">
-          <span class="text-xs text-slate-400">鑑測評判</span>
+          <span class="text-xs text-slate-400">評判</span>
           <span id="qualModalStatus" class="text-2xl font-black text-emerald-400">及格</span>
         </div>
       </div>
 
       <p id="qualFeedback" class="text-xs text-slate-300 text-left bg-slate-800/60 p-3 rounded-lg border border-slate-700/60 w-full leading-relaxed">
-        表現優異！大部分彈著均落在人型靶胸腹有效區域內。只要保持穩定呼吸與食指平順扣引，實彈鑑測必定能順利過關！
+        表現優異！大部分彈著均落在人型靶胸腹有效區域內。只要保持穩定呼吸與食指平順扣引，實彈射擊必定能順利過關！
       </p>
 
       <div class="flex gap-3 w-full">
@@ -407,7 +426,7 @@
       <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-900">
         <h3 class="text-base font-bold text-white flex items-center gap-2">
           <span>🎯</span>
-          <span>175公尺人形靶瞄準要領與常見失誤解析</span>
+          <span>175 / 300公尺人形靶瞄準要領與常見失誤解析</span>
         </h3>
         <button id="closeGuideBtn" class="text-slate-400 hover:text-white text-lg p-1">✕</button>
       </div>
@@ -429,7 +448,17 @@
         </div>
 
         <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-          <h4 class="font-bold text-sky-400 text-sm mb-2">二、覘孔與準星正確景況 (Sight Picture)</h4>
+          <h4 class="font-bold text-amber-400 text-sm mb-2">二、300公尺實距離是什麼感覺？</h4>
+          <ul class="list-disc list-inside space-y-1.5 text-slate-300">
+            <li>人型靶視角大小只剩175公尺的約 <strong>58%</strong>（175/300），準星柱寬度約為靶身寬的 <strong>2.2倍</strong>——整支靶幾乎被準星蓋住，只能靠覘孔置中、兩側透光等寬來判斷位置。</li>
+            <li>呼吸晃動與槍身散佈是「角度」誤差，距離拉長後相對靶身的比例放大約1.7倍，同樣的晃動在300公尺更容易脫靶。</li>
+            <li>子彈飛行時間約為175公尺的1.9倍，倒靶回饋會慢一拍；側風偏移也從約12公分放大到約35公分。</li>
+            <li>歸零要對距離：300公尺戰鬥歸零在300公尺瞄哪打哪；若用175公尺歸零打300公尺，彈著約偏低30公分，要瞄靶頂上方補償。</li>
+          </ul>
+        </div>
+
+        <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
+          <h4 class="font-bold text-sky-400 text-sm mb-2">三、覘孔與準星正確景況 (Sight Picture)</h4>
           <p>許多役男與官兵常犯的第二個毛病是「找不到覘孔圓心」：</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-2">
             <div class="bg-slate-900 p-2.5 rounded border border-slate-800">
@@ -444,7 +473,7 @@
         </div>
 
         <div class="bg-slate-950 p-4 rounded-xl border border-slate-800">
-          <h4 class="font-bold text-yellow-400 text-sm mb-2">三、扣引板機與呼吸調節</h4>
+          <h4 class="font-bold text-yellow-400 text-sm mb-2">四、扣引板機與呼吸調節</h4>
           <ul class="list-disc list-inside space-y-1.5 text-slate-300">
             <li><strong>臥姿依託：</strong>沙包放置於護木前下方，左手手掌不要抓死護木，輕托或托住槍托底部。</li>
             <li><strong>呼吸：</strong>正常吸氣、呼氣至自然停頓點（約剩下1/3肺活量），在吐氣停頓自然點平穩瞄準擊發。</li>
@@ -478,6 +507,7 @@
 
       // Settings
       zoom: 1, // 1x or 3x
+      distance: 175, // 175 or 300 (meters)
       showGuideLines: true,
       enableSway: true,
       zeroPreset: '175', // '175', '300', 'wind'
@@ -542,13 +572,17 @@
       try {
         const now = audioCtx.currentTime;
 
-        // 1. Noise blast (supersonic muzzle crack)
-        const bufferSize = audioCtx.sampleRate * 0.4;
-        const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-        const output = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) {
-          output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.04));
+        // 1. Noise blast (supersonic muzzle crack) - buffer cached, reused every shot
+        if (!playGunshotSound._noiseBuffer) {
+          const bufferSize = Math.floor(audioCtx.sampleRate * 0.4);
+          const buf = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const output = buf.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            output[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.04));
+          }
+          playGunshotSound._noiseBuffer = buf;
         }
+        const buffer = playGunshotSound._noiseBuffer;
         const whiteNoise = audioCtx.createBufferSource();
         whiteNoise.buffer = buffer;
 
@@ -710,6 +744,12 @@
     const audioIcon = document.getElementById('audioIcon');
     const audioText = document.getElementById('audioText');
     const aimGuidelineSelect = document.getElementById('aimGuidelineSelect');
+    const dist175Btn = document.getElementById('dist175Btn');
+    const dist300Btn = document.getElementById('dist300Btn');
+    const hudDistance = document.getElementById('hudDistance');
+    const titleDistance = document.getElementById('titleDistance');
+    const distanceLogo = document.getElementById('distanceLogo');
+    const rangeTip = document.getElementById('rangeTip');
 
     // Modes & Modals
     const modePracticeBtn = document.getElementById('modePracticeBtn');
@@ -733,12 +773,17 @@
     const closeGuideBottomBtn = document.getElementById('closeGuideBottomBtn');
 
     // --- Resize Canvas ---
+    let viewW = 0, viewH = 0;
+    let gradCache = {};
     function resizeCanvas() {
       const rect = canvas.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = rect.width * dpr;
-      canvas.height = rect.height * dpr;
-      ctx.scale(dpr, dpr);
+      const dpr = Math.min(window.devicePixelRatio || 1, 2); // cap DPR: perf on phones
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // setTransform, not scale (scale accumulates on resize)
+      viewW = rect.width;
+      viewH = rect.height;
+      gradCache = {}; // gradients depend on size; rebuild lazily
 
       state.rangeCenter = { x: rect.width / 2, y: rect.height / 2 };
       // Target positioned at distance center on the back berm
@@ -749,16 +794,17 @@
     }
     window.addEventListener('resize', resizeCanvas);
 
-    // --- Target Geometry at 175M ---
+    // --- Target Geometry (real angular size) ---
     // 國軍標準E型人型靶真實角尺寸 (175公尺):
     // 人型靶約寬 50cm x 高 100cm (在175m處視角約 2.86 mrad x 5.71 mrad)
-    // 步槍準星柱在50cm眼距下寬約 1.9mm (視角約 3.80 mrad)
-    // 因此在真實175公尺射擊景況中，準星柱頂端寬度「略大於」人型靶肩寬 (約 1.25~1.3倍)！
-    // 1x 真槍實距離視野：人型靶寬 22px、高 44px；準星柱寬 28px
-    // 3x 放大教學視野：人型靶寬 66px、高 132px；準星柱寬 84px
+    // 步槍準星柱在50cm眼距下寬約 1.9mm (視角約 3.80 mrad)，寬度不隨距離改變
+    // 175m 1x：人型靶寬 22px、高 44px；準星柱寬 28px (約靶寬1.27倍)
+    // 300m 1x：靶身依 175/300 縮小為寬約12.8px、高約25.7px；準星柱仍28px (約靶寬2.2倍)
+    // 3x 放大教學視野：以上尺寸 x3
     function getTargetDimensions() {
-      const baseHeight = 44 * state.zoom;
-      const baseWidth = 22 * state.zoom;
+      const distScale = 175 / state.distance;
+      const baseHeight = 44 * state.zoom * distScale;
+      const baseWidth = 22 * state.zoom * distScale;
       return {
         width: baseWidth,
         height: baseHeight,
@@ -768,29 +814,30 @@
     }
 
     // --- Ballistics & Aim Calculation ---
-    // Zero presets:
-    // 175m: POI = POA (with tiny barrel dispersion +/- 2cm)
-    // 300m zero: Bullet trajectory is at its peak at ~175m, hitting ~16cm higher than POA!
-    // wind: +12cm to the right
+    // Trajectory height vs line of sight (meters, + = hits high), by zero x distance:
+    //   175 zero: 175m -> 0,      300m -> -0.30 (dropped below LOS)
+    //   300 zero: 175m -> +0.16 (trajectory peak), 300m -> 0
+    // Wind preset: 3-level crosswind drift +0.12m @175m, +0.35m @300m
+    const TRAJECTORY = { '175': { 175: 0, 300: -0.30 }, '300': { 175: 0.16, 300: 0 } };
     function calculateShotImpact(aimX, aimY) {
       const tDim = getTargetDimensions();
-      
-      // Scaling factor: 1 meter at 175m corresponds to target height (1m) in pixels
-      const pxPerMeter = tDim.height; // 1m in pixels
 
-      // Intrinsic rifle dispersion (about 2 MOA for military rack-grade T91 = ~10cm at 175m)
-      const dispersionX = (Math.random() - 0.5) * (pxPerMeter * 0.08);
-      const dispersionY = (Math.random() - 0.5) * (pxPerMeter * 0.08);
+      // Scaling factor: 1 meter at target distance = target height (1m) in pixels
+      const pxPerMeter = tDim.height;
+
+      // Intrinsic rifle dispersion is angular (~2 MOA): constant in pixels,
+      // so relative to the smaller 300m target it looms ~1.7x larger, as in reality.
+      const pxPerMeterAt175 = 44 * state.zoom;
+      const dispersionX = (Math.random() - 0.5) * (pxPerMeterAt175 * 0.08);
+      const dispersionY = (Math.random() - 0.5) * (pxPerMeterAt175 * 0.08);
 
       let ballisticOffsetY = 0;
       let ballisticOffsetX = 0;
 
-      if (state.zeroPreset === '300') {
-        // Bullet arcs high by ~16 cm at 175m (upwards in canvas is negative Y)
-        ballisticOffsetY = -0.16 * pxPerMeter;
-      } else if (state.zeroPreset === 'wind') {
-        // 3-level crosswind pushes right by ~12 cm
-        ballisticOffsetX = 0.12 * pxPerMeter;
+      if (state.zeroPreset === 'wind') {
+        ballisticOffsetX = (state.distance === 300 ? 0.35 : 0.12) * pxPerMeter;
+      } else {
+        ballisticOffsetY = -TRAJECTORY[state.zeroPreset][state.distance] * pxPerMeter;
       }
 
       const impactX = aimX + dispersionX + ballisticOffsetX;
@@ -881,9 +928,22 @@
       }
     }
 
+    // Effective aim = base aim + breathing sway (applies in joystick AND mouse mode)
+    function getEffectiveAim() {
+      return {
+        x: state.aimPos.x + (state.enableSway ? state.swayOffset.x : 0),
+        y: state.aimPos.y + (state.enableSway ? state.swayOffset.y : 0)
+      };
+    }
+
     // --- Trigger / Shoot Action with Supersonic Tracer Trajectory ---
     function triggerShot() {
       initAudio();
+
+      // Don't waste rounds on a fallen / rising target
+      if (!state.targetStanding || state.targetIsFalling || state.targetIsRising) {
+        return;
+      }
 
       // Check qualification ammo
       if (state.mode === 'qualification' && state.qualRoundsRemaining <= 0) {
@@ -896,8 +956,9 @@
       state.recoilOffset.x = (Math.random() - 0.5) * 5;
       state.muzzleFlash = 4; // frames
 
-      // Calculate shot impact location at 175M
-      const shot = calculateShotImpact(state.aimPos.x, state.aimPos.y);
+      // Calculate shot impact from effective aim (base + sway)
+      const effAim = getEffectiveAim();
+      const shot = calculateShotImpact(effAim.x, effAim.y);
 
       if (state.mode === 'qualification') {
         state.qualRoundsRemaining--;
@@ -906,8 +967,8 @@
 
       // Spawn supersonic bullet tracer projectile flying to target at 175m
       // Starts right above the front sight post inside the circular peep aperture!
-      const sightX = state.aimPos.x + state.recoilOffset.x;
-      const sightY = state.aimPos.y + state.recoilOffset.y;
+      const sightX = effAim.x + state.recoilOffset.x;
+      const sightY = effAim.y + state.recoilOffset.y;
 
       state.activeBullets.push({
         startX: sightX,
@@ -915,7 +976,8 @@
         targetX: shot.impactX,
         targetY: shot.impactY,
         progress: 0,
-        speed: 0.052, // ~19 frames flight time for 175m (~0.31 seconds) - distinctly visible flight!
+        speed: 0.052 * (175 / state.distance), // flight time scales with distance: ~19 frames @175m, ~33 @300m
+        arcHeight: (state.distance === 300 ? 26 : 16) * (state.zoom > 1 ? 2 : 1),
         shot: shot,
         trail: [],
         impacted: false,
@@ -1020,7 +1082,8 @@
         lastShotVerdict.className = 'text-xs font-bold px-2 py-0.5 rounded bg-rose-950 text-rose-400 border border-rose-800';
       }
 
-      setTimeout(() => {
+      if (showHitFeedback._timer) clearTimeout(showHitFeedback._timer);
+      showHitFeedback._timer = setTimeout(() => {
         hitNotification.classList.remove('opacity-100', 'translate-y-0');
         hitNotification.classList.add('opacity-0', '-translate-y-2');
       }, 2200);
@@ -1059,15 +1122,21 @@
         analysis = '優良擊發！覘孔置中良好，彈道順利落在人形靶有效命中區。保持此瞄準點！';
       } else {
         if (shot.normY < 0) {
-          if (state.zeroPreset === '300') {
+          if (state.zeroPreset === '300' && state.distance === 175) {
             analysis = '【剃頭失誤】因300m歸零在175m彈道偏高，瞄太高會直接飛過靶頂！請修正瞄準點至「腹部肚臍」或「靶底切齊線」。';
           } else {
             analysis = '【彈著偏高】準星尖可能浮出覘孔中央，或擊發瞬間槍口上揚。請確實檢查「平平切切」並平順扣引。';
           }
         } else if (shot.normY > 1) {
-          analysis = '【挖地瓜】準星沉入覘孔底部，或擊發時猛扣導致槍口下挫。請放鬆手指、第一節均勻向後施力。';
+          if (state.zeroPreset === '175' && state.distance === 300) {
+            analysis = '【彈道下墜】175m歸零打300m，彈著約偏低30公分。瞄準點要抬高到靶頂上方，或改用300m戰鬥歸零。';
+          } else {
+            analysis = '【挖地瓜】準星沉入覘孔底部，或擊發時猛扣導致槍口下挫。請放鬆手指、第一節均勻向後施力。';
+          }
         } else if (shot.normX > 1) {
-          analysis = '【偏右】受到右側風偏影響或右手扣板機過度向右擰扭。準星尖可稍微向左瞄準預放修正。';
+          analysis = state.zeroPreset === 'wind'
+            ? `【風偏】側風把彈著吹右了，${state.distance}m約偏${state.distance === 300 ? '35' : '12'}公分。準星尖往左預放修正再擊發。`
+            : '【偏右】右手扣板機過度向右擰扭，或準星偏在覘孔右側。準星尖可稍微向左瞄準預放修正。';
         } else {
           analysis = '【偏左】準星未在覘孔正中央，偏向左側。請確認準星護圈兩側透光等寬。';
         }
@@ -1104,26 +1173,27 @@
 
     function showQualificationResult() {
       qualModalHits.textContent = `${state.qualHits} 發`;
+      qualResultSubtitle.textContent = `${state.distance}公尺臥姿實距離射擊成績`;
       const passed = state.qualHits >= 4;
 
       if (passed) {
         qualResultIcon.className = 'w-16 h-16 rounded-full bg-emerald-600/20 border-2 border-emerald-500 flex items-center justify-center text-3xl';
         qualResultIcon.textContent = '🎖️';
-        qualResultTitle.textContent = state.qualHits === 6 ? '滿靶神射手！卓越及格！' : '鑑測合格！通過測驗！';
-        qualModalStatus.textContent = '合格及格';
+        qualResultTitle.textContent = state.qualHits === 6 ? '滿靶神射手！' : '挑戰達標！';
+        qualModalStatus.textContent = '達標';
         qualModalStatus.className = 'text-2xl font-black text-emerald-400';
         qualFeedback.innerHTML = `
-          <strong>鑑測成績評定：</strong> 6發命中 <strong>${state.qualHits}</strong> 發（國軍標準4發合格）。<br>
-          你的瞄準基線與扣引穩定度非常扎實！在175公尺實距離鑑測中，能夠掌握「覘孔置中」與「肚臍瞄準點」，實彈鑑測必定能輕鬆過關！
+          <strong>成績評定：</strong> 6發命中 <strong>${state.qualHits}</strong> 發（參考標準4發）。<br>
+          你的瞄準基線與扣引穩定度非常扎實！在${state.distance}公尺實距離下能夠掌握「覘孔置中」與「肚臍瞄準點」，實彈射擊必定能輕鬆過關！
         `;
       } else {
         qualResultIcon.className = 'w-16 h-16 rounded-full bg-rose-600/20 border-2 border-rose-500 flex items-center justify-center text-3xl';
         qualResultIcon.textContent = '⚠️';
-        qualResultTitle.textContent = '未達鑑測及格標準';
-        qualModalStatus.textContent = '不合格';
+        qualResultTitle.textContent = '未達參考標準';
+        qualModalStatus.textContent = '未達標';
         qualModalStatus.className = 'text-2xl font-black text-rose-400';
         qualFeedback.innerHTML = `
-          <strong>鑑測成績評定：</strong> 6發命中 <strong>${state.qualHits}</strong> 發（距離及格標準差 ${4 - state.qualHits} 發）。<br>
+          <strong>成績評定：</strong> 6發命中 <strong>${state.qualHits}</strong> 發（距離參考標準差 ${4 - state.qualHits} 發）。<br>
           常見失誤是「彈道偏高剃頭」或「不知不覺中猛扣造成偏下」。建議切換到「3x 瞄準教學放大」熟悉準星與人型靶肚臍之相對位置，放鬆肩膀平穩扣引擊發！
         `;
       }
@@ -1133,9 +1203,9 @@
 
     // --- Main Render Loop (Canvas Animation) ---
     function renderLoop() {
-      const rect = canvas.getBoundingClientRect();
-      const w = rect.width;
-      const h = rect.height;
+      const w = viewW;
+      const h = viewH;
+      if (!w || !h) { requestAnimationFrame(renderLoop); return; }
 
       ctx.clearRect(0, 0, w, h);
 
@@ -1170,9 +1240,9 @@
           state.aimPos.y = peepCenterY + Math.sin(ang) * maxDist;
         }
       } else {
-        // Direct mouse tracking mode
-        state.aimPos.x += (state.mouse.x + state.swayOffset.x - state.aimPos.x) * 0.35;
-        state.aimPos.y += (state.mouse.y + state.swayOffset.y - state.aimPos.y) * 0.35;
+        // Direct mouse tracking mode (sway added later via getEffectiveAim, not here)
+        state.aimPos.x += (state.mouse.x - state.aimPos.x) * 0.35;
+        state.aimPos.y += (state.mouse.y - state.aimPos.y) * 0.35;
       }
 
       // Recoil recovery
@@ -1199,13 +1269,16 @@
       // A. DRAW BACKGROUND: SHOOTING RANGE (175M 實景靶場質感)
       // ==========================================
       
-      // 1. Realistic Sky with Atmospheric Gradient
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.46);
-      skyGrad.addColorStop(0, '#1e3a8a'); // Deep sky blue
-      skyGrad.addColorStop(0.3, '#0284c7');
-      skyGrad.addColorStop(0.7, '#7dd3fc');
-      skyGrad.addColorStop(1, '#e0f2fe'); // Horizon haze
-      ctx.fillStyle = skyGrad;
+      // 1. Realistic Sky with Atmospheric Gradient (cached; rebuilt on resize)
+      if (!gradCache.sky) {
+        const g = ctx.createLinearGradient(0, 0, 0, h * 0.46);
+        g.addColorStop(0, '#1e3a8a');
+        g.addColorStop(0.3, '#0284c7');
+        g.addColorStop(0.7, '#7dd3fc');
+        g.addColorStop(1, '#e0f2fe');
+        gradCache.sky = g;
+      }
+      ctx.fillStyle = gradCache.sky;
       ctx.fillRect(0, 0, w, h * 0.46);
 
       // Atmospheric Sun Glow (Upper Right)
@@ -1258,12 +1331,15 @@
       ctx.fill();
 
       // 3. Back Earth Berm (175M 背彈土坡 / 碎石擋彈土堤)
-      const bermGrad = ctx.createLinearGradient(0, h * 0.35, 0, h * 0.53);
-      bermGrad.addColorStop(0, '#453225');
-      bermGrad.addColorStop(0.3, '#5c432d');
-      bermGrad.addColorStop(0.7, '#78573a');
-      bermGrad.addColorStop(1, '#8f6844');
-      ctx.fillStyle = bermGrad;
+      if (!gradCache.berm) {
+        const g = ctx.createLinearGradient(0, h * 0.35, 0, h * 0.53);
+        g.addColorStop(0, '#453225');
+        g.addColorStop(0.3, '#5c432d');
+        g.addColorStop(0.7, '#78573a');
+        g.addColorStop(1, '#8f6844');
+        gradCache.berm = g;
+      }
+      ctx.fillStyle = gradCache.berm;
       ctx.beginPath();
       ctx.moveTo(0, h * 0.37);
       ctx.lineTo(w * 0.2, h * 0.35);
@@ -1294,12 +1370,15 @@
       ctx.strokeRect(w * 0.25, h * 0.47, w * 0.5, 7);
 
       // 4. Grassy Field (草坪地面與射擊通道)
-      const grassGrad = ctx.createLinearGradient(0, h * 0.49, 0, h);
-      grassGrad.addColorStop(0, '#1c3b17');
-      grassGrad.addColorStop(0.25, '#2e5b22');
-      grassGrad.addColorStop(0.65, '#3d7a2f');
-      grassGrad.addColorStop(1, '#4e993b');
-      ctx.fillStyle = grassGrad;
+      if (!gradCache.grass) {
+        const g = ctx.createLinearGradient(0, h * 0.49, 0, h);
+        g.addColorStop(0, '#1c3b17');
+        g.addColorStop(0.25, '#2e5b22');
+        g.addColorStop(0.65, '#3d7a2f');
+        g.addColorStop(1, '#4e993b');
+        gradCache.grass = g;
+      }
+      ctx.fillStyle = gradCache.grass;
       ctx.fillRect(0, h * 0.49, w, h * 0.51);
 
       // Perspective Lane Divider Tracks (射擊通道兩側透視標線)
@@ -1330,7 +1409,8 @@
       const waveFreq = isWind ? 9 : 3.5;
       const waveAmp = isWind ? 3.5 : 1.2;
       const wave = Math.sin(state.swayTime * waveFreq) * waveAmp;
-      const flagLen = isWind ? 24 : 14;
+      const flagScale = 0.55 + 0.45 * (175 / state.distance); // flag sits at target line: smaller when farther
+      const flagLen = (isWind ? 24 : 14) * flagScale;
       const flagDrop = isWind ? wave : 8 + wave * 0.5;
 
       ctx.save();
@@ -1362,7 +1442,7 @@
       ctx.font = 'bold 8px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('175M-3號', w * 0.28 + 18, h * 0.45 + 7);
+      ctx.fillText(state.distance + 'M-3號', w * 0.28 + 18, h * 0.45 + 7);
 
       // Support post
       ctx.strokeStyle = '#64748b';
@@ -1376,10 +1456,16 @@
       ctx.fillRect(w * 0.22, h * 0.58, 28, 10);
       ctx.fillStyle = '#dc2626';
       ctx.font = 'bold 7px sans-serif';
-      ctx.fillText('100M', w * 0.22 + 14, h * 0.58 + 5);
+      ctx.fillText(state.distance === 300 ? '175M' : '100M', w * 0.22 + 14, h * 0.58 + 5);
+
+      // Atmospheric haze at 300m: distant target line loses contrast
+      if (state.distance === 300) {
+        ctx.fillStyle = 'rgba(186, 205, 225, 0.13)';
+        ctx.fillRect(0, h * 0.33, w, h * 0.21);
+      }
 
       // ==========================================
-      // B. DRAW 175M HUMAN SILHOUETTE TARGET (E型人形靶與彈著孔)
+      // B. DRAW HUMAN SILHOUETTE TARGET (E型人形靶與彈著孔)
       // ==========================================
       const tDim = getTargetDimensions();
       const targetBaseY = state.targetCenter.y + tDim.height / 2;
@@ -1409,7 +1495,7 @@
       targetGrad.addColorStop(0.5, '#254424');
       targetGrad.addColorStop(1, '#172b16');
       ctx.fillStyle = targetGrad;
-      ctx.strokeStyle = '#4ade80'; // Crisp edge definition
+      ctx.strokeStyle = state.distance === 300 ? 'rgba(74, 222, 128, 0.7)' : '#4ade80'; // edge softens with distance haze
       ctx.lineWidth = state.zoom > 1 ? 1.6 : 0.9;
 
       ctx.beginPath();
@@ -1505,8 +1591,7 @@
           const curX = b.startX + (b.targetX - b.startX) * p;
           const linearY = b.startY + (b.targetY - b.startY) * p;
           // Rises along flight arc then plunges onto 175M target
-          const arcHeight = state.zoom > 1 ? 32 : 16;
-          const arcOffset = Math.sin(p * Math.PI) * arcHeight;
+          const arcOffset = Math.sin(p * Math.PI) * (b.arcHeight || 16);
           const curY = linearY - arcOffset;
 
           // Add to historical trail
@@ -1642,8 +1727,9 @@
       // ==========================================
       // F. DRAW RIFLE SIGHTS (加粗準星與高質感黑邊圓形覘孔)
       // ==========================================
-      const sightX = state.aimPos.x + state.recoilOffset.x;
-      const sightY = state.aimPos.y + state.recoilOffset.y;
+      const effAim = getEffectiveAim();
+      const sightX = effAim.x + state.recoilOffset.x;
+      const sightY = effAim.y + state.recoilOffset.y;
 
       // 1. Draw Front Sight (真實175M合理比例：準星尖寬度約為人型靶寬度之 1.25~1.3倍)
       // 1x 模式下寬度 28px（人型靶為 22px）；3x 模式下寬度 84px（人型靶為 66px）
@@ -1978,8 +2064,10 @@
       }
       if (e.code === 'Space' || e.key === 'Enter') {
         e.preventDefault();
-        triggerShot();
+        if (!e.repeat) triggerShot(); // semi-auto: holding the key doesn't autofire
       }
+      if (e.code === 'Digit1') setDistance(175);
+      if (e.code === 'Digit2') setDistance(300);
       if (e.key === 'r' || e.key === 'R') {
         resetTarget();
       }
@@ -1997,8 +2085,38 @@
       }
     });
 
-    // On-screen fire button
+    // On-screen fire button (touchstart = no tap delay / double-tap zoom on mobile)
+    fireBtn.addEventListener('touchstart', (e) => { e.preventDefault(); triggerShot(); }, { passive: false });
     fireBtn.addEventListener('click', triggerShot);
+
+    // --- Distance Switching (175m / 300m, real angular size) ---
+    function setDistance(d) {
+      if (state.distance === d) return;
+      state.distance = d;
+      const activeCls = 'px-2.5 py-1 rounded bg-amber-600 text-white font-bold transition-colors';
+      const idleCls = 'px-2.5 py-1 rounded text-slate-400 hover:text-white font-medium transition-colors';
+      dist175Btn.className = d === 175 ? activeCls : idleCls;
+      dist300Btn.className = d === 300 ? activeCls : idleCls;
+      hudDistance.textContent = d + ' 公尺';
+      titleDistance.textContent = d;
+      distanceLogo.textContent = d;
+      document.title = `國軍步槍實距離人形靶射擊模擬器 (${d}M)`;
+      rangeTip.textContent = d === 300
+        ? '💡 貼心提示：300公尺靶身只剩175的約58%，準星柱約為靶寬2.2倍，整支靶被準星蓋住，靠覘孔置中與呼吸節奏擊發！'
+        : '💡 貼心提示：真實175公尺人型靶極小，準星尖比靶身寬，瞄準要領是關鍵！';
+      // Fresh target at the new distance; old holes/bullets belong to the old range
+      state.activeBullets = [];
+      state.targetBulletHoles = [];
+      state.targetStanding = true;
+      state.targetIsFalling = false;
+      state.targetIsRising = false;
+      state.targetFallProgress = 0;
+      if (state.targetResetTimer) clearTimeout(state.targetResetTimer);
+      targetStatusText.textContent = '起靶中 (等待射擊)';
+      targetStatusText.className = 'font-bold text-emerald-400';
+    }
+    dist175Btn.addEventListener('click', () => setDistance(175));
+    dist300Btn.addEventListener('click', () => setDistance(300));
 
     // Zoom buttons
     zoom1xBtn.addEventListener('click', () => {
@@ -2128,7 +2246,7 @@
       const rect = canvas.getBoundingClientRect();
       state.mouse.x = rect.width / 2;
       // Default aim height: at human silhouette's navel / center mass
-      state.mouse.y = state.targetCenter.y + (34 / 2) * 0.68;
+      state.mouse.y = state.targetCenter.y + getTargetDimensions().height * 0.18; // navel height
       state.aimPos.x = state.mouse.x;
       state.aimPos.y = state.mouse.y;
 
